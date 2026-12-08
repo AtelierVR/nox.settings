@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Cysharp.Threading.Tasks;
 using Nox.CCK.Language;
 using Nox.CCK.Mods.Cores;
 using Nox.CCK.Mods.Events;
@@ -88,6 +89,9 @@ namespace Nox.Settings.Runtime {
 		private EventSubscription _controllerChangedSub;
 		private uint              _settingsCommandId;
 
+		/// <summary>Whether an update pass is already scheduled for the end of that frame.</summary>
+		private static bool _propagationQueued;
+
 		private static void OnControllerChangedEvent(EventData _)
 			=> PropagateHandlerUpdated(null);
 
@@ -117,10 +121,33 @@ namespace Nox.Settings.Runtime {
 			PropagateHandlerUpdated(null);
 		}
 
+		/// <summary>
+		/// A value changed: every entry rereads what it shows. One notification per frame is enough, since a
+		/// dragged slider writes its value and then notifies on the same tick: without coalescing the whole
+		/// list of entries is reread twice per tick, and each pass costs more than the frame it runs in.
+		/// </summary>
 		private static void PropagateHandlerUpdated(IHandler changedHandler) {
-			foreach (var h in Handlers)
-				h.OnUpdated(changedHandler);
-			OnHandlerUpdated.Invoke(changedHandler);
+			if (_propagationQueued)
+				return;
+
+			_propagationQueued = true;
+			PropagateLater().Forget();
+		}
+
+		private static async UniTaskVoid PropagateLater() {
+			try {
+				await UniTask.Yield(PlayerLoopTiming.LastPostLateUpdate);
+			} catch (Exception) {
+				_propagationQueued = false;
+				return;
+			}
+
+			_propagationQueued = false;
+
+			for (var i = 0; i < Handlers.Count; i++)
+				Handlers[i].OnUpdated(null);
+
+			OnHandlerUpdated.Invoke(null);
 		}
 
 		public void OnInitializeMain(IMainModCoreAPI api) {

@@ -6,11 +6,12 @@ using Nox.CCK.Language;
 using Nox.CCK.Theme;
 using Nox.CCK.Utils;
 using Nox.Settings.Runtime;
+using Nox.UI.Keyboards;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Nox.Settings.Clients {
-	public class SettingsComponent : MonoBehaviour {
+	public class SettingsComponent : MonoBehaviour, IKeyboardSuggestions {
 		public Image labelIcon;
 		public RectTransform content;
 		public GameObject header;
@@ -62,13 +63,16 @@ namespace Nox.Settings.Clients {
 			if (component.searchImage)
 				component.searchImage.sprite = Client.GetAsset<Sprite>("ui:icons/search.png");
 			if (component.searchField) {
+				component.searchField.gameObject
+					.GetOrAddComponent<Nox.UI.Keyboards.KeyboardSuggestionSource>()
+					.Source = component;
+
 				component.searchField.onSubmit.AddListener(component.OnSearchSubmit);
 				component.searchField.onValueChanged.AddListener(component.OnSearchChanged);
 				var placeholder = component.searchField.placeholder
 					? component.searchField.placeholder.GetComponent<TextLanguage>()
 					: null;
 				placeholder?.UpdateText("settings.search.placeholder");
-				// No handler icon in the settings filter bar.
 				var inputImageContainer = Reference.GetReference(
 					"image_container",
 					component.searchField.gameObject
@@ -387,5 +391,56 @@ namespace Nox.Settings.Clients {
 
 		private void OnChangePage(string page)
 			=> Page.SetCurrent(page);
+
+		private readonly List<string> _suggestions = new();
+
+		/// <summary>
+		/// Words the search field offers above the keyboard: the titles of the settings of the page, so a value
+		/// is reached by typing a few letters instead of the whole name.
+		/// <para>
+		/// The words are read on every call. They were collected once and kept, but the page is built
+		/// asynchronously: the first call could come before any setting existed, and the list then stayed empty
+		/// for the whole session.
+		/// </para>
+		/// </summary>
+		IReadOnlyList<string> Nox.UI.Keyboards.IKeyboardSuggestions.Suggest(string word, string text, int count) {
+			_suggestions.Clear();
+
+			if (count <= 0 || string.IsNullOrEmpty(word))
+				return _suggestions;
+
+			foreach (var handler in _handlerBoxes.Keys) {
+				if (_suggestions.Count >= count)
+					break;
+
+				var label = LabelOf(handler);
+
+				if (string.IsNullOrEmpty(label) || _suggestions.Contains(label))
+					continue;
+
+				if (label.IndexOf(word, System.StringComparison.OrdinalIgnoreCase) < 0)
+					continue;
+
+				_suggestions.Add(label);
+			}
+
+			return _suggestions;
+		}
+
+		/// <summary>
+		/// Title of a setting. The last segment of its path names it as well when the page has no translation
+		/// for it, so a setting is still suggested instead of silently missing from the list.
+		/// </summary>
+		private static string LabelOf(IHandler handler) {
+			if (handler?.Path == null || handler.Path.Length == 0)
+				return null;
+
+			var key   = "settings.entry." + string.Join(".", handler.Path) + ".label";
+			var value = LanguageManager.Get(key);
+
+			return string.IsNullOrWhiteSpace(value) || value == key
+				? handler.Path[handler.Path.Length - 1]
+				: value;
+		}
 	}
 }
