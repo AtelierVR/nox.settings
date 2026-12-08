@@ -3,21 +3,25 @@ using Nox.CCK.Utils;
 using Nox.Settings.Runtime;
 using Nox.UI;
 using UnityEngine;
+using Entry = Nox.CCK.Language.Language;
 
 namespace Nox.Settings.Handlers {
 	public class Framerate : RangeHandler {
 		public class FramerateBehavior : MonoBehaviour {
 			public Framerate Handler;
-			public const float Delay = 0.5f;
-			private float _timer = Delay;
+			public const float DELAY = 0.5f;
+			private float _timer = DELAY;
 
 			private void Update() {
 				_timer += Time.deltaTime;
-				if (_timer < Delay)
+				if (_timer < DELAY)
 					return;
 				_timer = 0f;
 				var v = Mathf.RoundToInt(1f / Time.deltaTime);
-				Handler.SetTypeKey("settings.range.value.framerate", v.ToString());
+				Handler.SetTypeKey(new Entry(
+					"settings.range.value.framerate",
+					v.ToString()
+				));
 			}
 
 			private void OnDestroy() {
@@ -26,11 +30,11 @@ namespace Nox.Settings.Handlers {
 			}
 		}
 
-		public const int VSync = 10;
-		public const int Uncapped = MaxFramerate;
-		public const int MaxFramerate = 240;
+		public const int V_SYNC = 10;
+		public const int UNCAPPED = MAX_FRAMERATE;
+		public const int MAX_FRAMERATE = 240;
 
-		private FramerateBehavior Behavior;
+		private FramerateBehavior _behavior;
 
 		public override string[] Path
 			=> new[] { "performances", "framerate" };
@@ -45,20 +49,20 @@ namespace Nox.Settings.Handlers {
 
 		public override GameObject GetContent(RectTransform transform, IMenu menu) {
 			var generated = base.GetContent(transform, menu);
-			Behavior         = generated.AddComponent<FramerateBehavior>();
-			Behavior.Handler = this;
+			_behavior         = generated.AddComponent<FramerateBehavior>();
+			_behavior.Handler = this;
 			return generated;
 		}
 
 		public Framerate() {
-			SetRange(VSync, MaxFramerate);
+			SetRange(V_SYNC, MAX_FRAMERATE);
 			SetStep(1f);
 			SetValue(Value);
 			SetLabelKey($"settings.entry.{string.Join(".", Path)}.label");
 		}
 
 		public static new float Value {
-			get => Config.Load().Get(GetConfigPath(), VSync);
+			get => Config.Load().Get(GetConfigPath(), V_SYNC);
 			set {
 				var v = Mathf.RoundToInt(value);
 
@@ -67,11 +71,11 @@ namespace Nox.Settings.Handlers {
 				config.Save();
 
 				switch (v) {
-					case VSync:
+					case V_SYNC:
 						QualitySettings.vSyncCount  = 1;
 						Application.targetFrameRate = -1;
 						break;
-					case Uncapped:
+					case UNCAPPED:
 						QualitySettings.vSyncCount  = 0;
 						Application.targetFrameRate = -1;
 						break;
@@ -88,10 +92,10 @@ namespace Nox.Settings.Handlers {
 			var v = Mathf.RoundToInt(value);
 
 			switch (v) {
-				case VSync:
+				case V_SYNC:
 					SetValueKey("settings.entry.performances.framerate.option.vsync");
 					break;
-				case Uncapped:
+				case UNCAPPED:
 					SetValueKey("settings.entry.performances.framerate.option.uncapped");
 					break;
 				default:

@@ -20,7 +20,7 @@ namespace Nox.Settings.Handlers {
 
 		private static string[] GetConfigPath()
 			=> new[] { "settings", "graphic", "window_mode" };
-		
+
 		private static Dictionary<string, string[]> GetAvailableSize()
 			=> new() {
 				[Fullscreen] = new[] { "settings.entry.graphic.window_size.option.fullscreen" },
@@ -39,8 +39,9 @@ namespace Nox.Settings.Handlers {
 			SetOptions(GetAvailableSize());
 			Value = Value;
 			SetValue(GetCurrentWindowMode(), false);
-			#if UNITY_EDITOR
-			// In editor, disable edition since changing window mode can cause focus issues.
+			#if UNITY_EDITOR || UNITY_WEBGL
+			// The window is owned by the host: the editor dislikes losing focus and a browser canvas is
+			// sized by its page, so the row is shown read-only there.
 			SetInteractable(false);
 			#endif
 		}
@@ -62,7 +63,7 @@ namespace Nox.Settings.Handlers {
 				return config.Get(GetConfigPath(), Windowed);
 			}
 			set {
-				#if !UNITY_EDITOR
+				#if !UNITY_EDITOR && !UNITY_WEBGL
 				switch (value) {
 					case Fullscreen:
 						Screen.fullScreen = true;
@@ -84,7 +85,7 @@ namespace Nox.Settings.Handlers {
 				#endif
 			}
 		}
-		
+
 		override protected void OnValueChanged(string value)
 			=> Value = value;
 	}

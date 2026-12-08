@@ -36,21 +36,26 @@ namespace Nox.Settings.Handlers {
 			var v = Value;
 			Value = v;
 			SetButtonText("settings.entry.graphic.resolution.option", v.x.ToString(), v.y.ToString());
-			#if UNITY_EDITOR
-			// In editor, disable edition since changing window mode can cause focus issues.
+			#if UNITY_EDITOR || UNITY_WEBGL
+			// The window is owned by the host: the editor dislikes losing focus and a browser canvas is
+			// sized by its page, so the row is shown read-only there.
 			SetInteractable(false);
 			#endif
 		}
 
 		public static new Vector2Int Value {
 			get {
+#if UNITY_WEBGL && !UNITY_EDITOR
+				return new Vector2Int(Screen.width, Screen.height);
+#else
 				var config = Config.Load();
 				var width  = config.Get(GetConfigWidthPath(), Screen.currentResolution.width);
 				var height = config.Get(GetConfigHeightPath(), Screen.currentResolution.height);
 				return new Vector2Int(width, height);
+#endif
 			}
 			set {
-				#if !UNITY_EDITOR
+				#if !UNITY_EDITOR && !UNITY_WEBGL
 				var config = Config.Load();
 				var screen = Screen.currentResolution;
 				var mode   = Screen.fullScreenMode;
