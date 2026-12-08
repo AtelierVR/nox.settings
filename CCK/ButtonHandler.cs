@@ -7,6 +7,8 @@ using Nox.CCK.Theme;
 using Nox.CCK.Utils;
 using Nox.Settings;
 using Nox.UI;
+using Nox.UI.Declarative;
+using Nox.UI.Declarative.Layouts;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -18,7 +20,7 @@ namespace Nox.CCK.Settings {
 
 		public virtual bool IsTriggerable => true;
 
-		public abstract void OnClick(IContext context);
+		public abstract void OnClick(Nox.Settings.IContext context);
 
 		public virtual bool IsActive
 			=> true;
@@ -115,6 +117,43 @@ namespace Nox.CCK.Settings {
 			if (_buttonText)
 				_buttonText.UpdateText(key, @params);
 		}
+
+		/// <summary>
+		/// Declarative content of the entry: its label and the button that runs <see cref="OnClick"/>. A
+		/// button entry holds no value of its own (see <see cref="IHandler.HasValue"/>), which is also how a
+		/// dropdown or a list of switches is drawn: their button text carries the current answer.
+		/// </summary>
+		public virtual UiNode GetUi(Nox.Settings.IContext context) {
+			var label = _keyButtonText != null && _keyButtonText.Length > 0
+				? LanguageManager.Get(_keyButtonText[0], _keyButtonText.Skip(1).ToArray())
+				: null;
+
+			var button = Ui.Button(
+				label,
+				SettingsUi.OnMenu(context, OnClick),
+				Ui.Props(
+					("style", UiStyle),
+					("width", UiWidth),
+					("height", 60),
+					("size", "@number/size-title"),
+					("disabled", !IsEditable)
+				)
+			);
+
+			return UiRow(_keyLabel != null && _keyLabel.Length > 0 ? _keyLabel[0] : null, button);
+		}
+
+		/// <summary>Style of the plate this entry is drawn with. Dropdowns swap it for the chevron variant.</summary>
+		protected virtual string UiStyle
+			=> UiLayout.SETTING_BUTTON_STYLE;
+
+		/// <summary>Width of the plate: a button stays compact, a dropdown fills the row like a slider.</summary>
+		protected virtual string UiWidth
+			=> "auto";
+
+		/// <summary>Row the entry is drawn in. Dropdowns reuse the fixed-label row so they span the width.</summary>
+		protected virtual UiNode UiRow(string labelKey, UiNode button)
+			=> SettingsUi.Row(labelKey, button);
 
 		virtual protected void OnDestroy() {
 			if (_button)

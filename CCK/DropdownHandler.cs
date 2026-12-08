@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Nox.Settings;
 using Nox.UI;
+using Nox.UI.Declarative;
+using Nox.UI.Declarative.Layouts;
 using Nox.UI.modals;
 using UnityEngine;
 using Logger = Nox.CCK.Utils.Logger;
@@ -21,6 +23,17 @@ namespace Nox.CCK.Settings {
 		public override string[] Suggestions
 			=> _options.Keys.ToArray();
 
+		/// <summary>Drawn as the same plate as a button, left aligned, with the chevron of `dropdown.prefab`.</summary>
+		protected override string UiStyle
+			=> UiLayout.SETTING_DROPDOWN_STYLE;
+
+		/// <summary>The dropdown plate takes all the width left by the label, like the slider of a range row.</summary>
+		protected override string UiWidth
+			=> "fill";
+
+		protected override UiNode UiRow(string labelKey, UiNode button)
+			=> SettingsUi.SliderRow(labelKey, button);
+
 		abstract protected IModalBuilder GetModalBuilder(IMenu menu);
 
 		public override GameObject GetContent(RectTransform transform, IMenu menu) {
@@ -30,7 +43,7 @@ namespace Nox.CCK.Settings {
 			return go;
 		}
 
-		public override void OnClick(IContext context) {
+		public override void OnClick(Nox.Settings.IContext context) {
 			if (!context.Has("menu")) return;
 			var menu = context.Get<IMenu>("menu");
 			var builder = GetModalBuilder(menu);

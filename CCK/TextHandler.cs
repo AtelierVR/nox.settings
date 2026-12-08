@@ -6,6 +6,7 @@ using Nox.CCK.Theme;
 using Nox.CCK.Utils;
 using Nox.Settings;
 using Nox.UI;
+using Nox.UI.Declarative;
 using UnityEngine;
 
 namespace Nox.CCK.Settings {
@@ -47,6 +48,23 @@ namespace Nox.CCK.Settings {
 		private string[] _args = Array.Empty<string>();
 
 		abstract protected GameObject GetPrefab();
+
+		/// <summary>Language key of the text shown by the row.</summary>
+		protected string TextKey
+			=> _key;
+
+		/// <summary>Arguments of the text shown by the row.</summary>
+		protected string[] TextArguments
+			=> _args;
+
+		/// <summary>
+		/// Declarative content of the row: the text alone. A text entry has no value (see
+		/// <see cref="IHandler.HasValue"/>), it only reports something.
+		/// </summary>
+		public virtual UiNode GetUi(Nox.Settings.IContext context)
+			=> SettingsUi.Info(
+				string.IsNullOrEmpty(_key) ? string.Empty : LanguageManager.Get(_key, _args)
+			);
 
 		public virtual GameObject GetContent(RectTransform transform, IMenu menu) {
 			var asset   = GetPrefab();

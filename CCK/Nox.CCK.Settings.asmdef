@@ -6,7 +6,8 @@
     "UniTask",
     "Nox.Settings",
     "Unity.TextMeshPro",
-    "Nox.UI"
+    "Nox.UI",
+    "Nox.CCK.UI"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

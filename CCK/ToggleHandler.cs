@@ -4,6 +4,8 @@ using Nox.CCK.Theme;
 using Nox.CCK.Utils;
 using Nox.Settings;
 using Nox.UI;
+using Nox.UI.Declarative;
+using Nox.UI.Declarative.Layouts;
 using UnityEngine;
 
 namespace Nox.CCK.Settings {
@@ -32,6 +34,19 @@ namespace Nox.CCK.Settings {
 		public bool Value => _value;
 		object IHandler.Value => Value;
 		abstract protected GameObject GetPrefab();
+
+		/// <summary>
+		/// Declarative content of the entry: its label and the switch. Switching it follows the same path as
+		/// the prefab row (value, derived handler, notification), so both presentations stay in sync.
+		/// </summary>
+		public virtual UiNode GetUi(Nox.Settings.IContext context)
+			=> SettingsUi.Row(
+				_keyLabel,
+				Ui.Switch(_value, OnInternalValueChanged, Ui.Props(
+					("style", UiLayout.SETTING_SWITCH_STYLE),
+					("disabled", !IsEditable)
+				))
+			);
 
 		public virtual GameObject GetContent(RectTransform transform, IMenu menu) {
 			var asset   = GetPrefab();

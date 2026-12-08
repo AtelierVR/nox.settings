@@ -4,7 +4,8 @@
     "references": [
         "Nox.CCK",
         "UniTask",
-        "Nox.UI"
+        "Nox.UI",
+        "Nox.CCK.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

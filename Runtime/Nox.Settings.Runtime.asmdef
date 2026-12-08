@@ -10,7 +10,8 @@
         "Nox.CCK.Settings",
         "Unity.RenderPipelines.Universal.Runtime",
         "Nox.Terminal",
-        "Unity.TextMeshPro"
+        "Unity.TextMeshPro",
+        "Nox.CCK.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

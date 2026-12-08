@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Nox.UI;
+using Nox.UI.Declarative;
 using UnityEngine;
 
 namespace Nox.Settings {
@@ -22,6 +23,12 @@ namespace Nox.Settings {
 		public object Value { get; }
 
 		/// <summary>
+		/// Whether the handler exposes a value. An information row (a text, a tip) has none: the page never
+		/// reads, displays or stores a value for it, and such a handler is only ever drawn.
+		/// </summary>
+		public bool HasValue => Value != null;
+
+		/// <summary>
 		/// Whether the handler is active.
 		/// </summary>
 		public bool IsActive { get; }
@@ -37,6 +44,7 @@ namespace Nox.Settings {
 		/// Order of the handler for sorting.
 		/// </summary>
 		public int Order { get; }
+
 		/// <summary>
 		/// Check if the handler can be triggered by a command.
 		/// </summary>
@@ -77,6 +85,20 @@ namespace Nox.Settings {
 		/// Get the content of the handler as a GameObject.
 		/// </summary>
 		public GameObject GetContent(RectTransform transform, IMenu menu);
+
+		/// <summary>
+		/// Content of the handler as a declarative node, drawn by the settings page.
+		/// <para>
+		/// Returns <c>null</c> when the handler has no declarative content: the page then falls back to
+		/// <see cref="GetContent"/> (a handler that only ships a prefab).
+		/// </para>
+		/// <para>
+		/// The node is rebuilt on every refresh of the page, so it reads the current value. It may hold no
+		/// value at all: see <see cref="HasValue"/>.
+		/// </para>
+		/// </summary>
+		/// <param name="context">Context of the page, holding the menu it is displayed in.</param>
+		public UiNode GetUi(IContext context) => null;
 
 		/// <summary>
 		/// Get the content of the handler as a GameObject asynchronously.
